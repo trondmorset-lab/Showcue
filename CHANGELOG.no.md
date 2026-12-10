@@ -6,6 +6,11 @@ Alle endringer som merkes av brukere, nyeste først. Versjonsnummeret står i fi
 Hver versjon får en egen utgivelse på GitHub (`v0.5.0` osv.) med Windows- og Mac-programmet.
 Utgivelsen «siste» bygges på nytt ved hver endring og viser det nyeste, også det som ikke er gitt ut ennå.
 
+## 0.27.3 – 2026-12-10
+
+### Rettet
+- **Tom forhåndsvisning av utgangen** (Mac): det lille *UTGANG*-bildet i hovedvinduet kunne stå svart mens selve utgangsvinduet var riktig. Forhåndsvisningen er nå en vanlig lagdelt visning som alltid gir lagene visningens størrelse, også lag som ble lagt til før visningen ble tegnet første gang, og følger skjermens pikselskala. Ikke prøvd på en ekte Mac; si fra hvis forhåndsvisningen fortsatt er tom.
+
 ## 0.27.2 – 2026-11-26
 
 ### Rettet

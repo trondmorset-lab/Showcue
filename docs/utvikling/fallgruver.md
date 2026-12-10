@@ -109,3 +109,7 @@ Funksjonene i 0.21–0.27 ble slått sammen tekstlig, og feilene satt i skjøten
 - **Loggfilnavn sorteres med `SortKey`** (tid, så løpenummer som tall), ikke som tekst: `(10)` er nyere enn `(2)`, og `(2)` nyere enn navnet uten nummer.
 - **Klokketrigger og hang:** `ClockTriggers.Missed` melder (status + logg) en trigger som ble passert i en hang på 2–30 s uten klokkehopp. Cuen startes fortsatt ikke. Klokkestilling, sommertid og dvale gir ingen melding.
 - **`Scenes` med feil type** åpner showet på Windows (`TolerantStringListConverter`), som på Mac. Andre felt med samme risiko bør få samme omformer.
+
+## Forhåndsvisning av utgang (Mac, 0.27.3)
+- Forhåndsvisningen (`PreviewView`) viser samme lag som utgangsvinduet, men som lag under en vanlig lagdelt `NSView` (ikke «layer-hosting» med det delte rotlaget som visningens eget lag). Lag som legges til før visningen er tegnet bruker `OutputCompositor.previewSize`, ellers får de størrelse null og er usynlige. Ikke bekreftet på ekte maskin: årsaken til en tom forhåndsvisning er ikke funnet med sikkerhet.
+
