@@ -15,6 +15,11 @@ Utgivelsen «siste» bygges på nytt ved hver endring og viser det nyeste, også
 ### Rettet
 - **Fade inn på bildecuer** (Mac): fade inn ble ignorert og bildet kom rett på. Lag som nettopp var lagt til på utgangen animerte ikke. Fade er nå en eksplisitt animasjon, både i utgangsvinduet og i forhåndsvisningen, og også for video, PDF og fade-cuer.
 
+## 0.27.4 – 2026-12-10
+
+### Rettet
+- **Tom forhåndsvisning når utgangen ligger på en annen skjerm** (Mac): en cue som er satt til en bestemt skjerm (for eksempel en utvidet skjerm) som ikke er standardskjermen, vises på en egen utgang, men det lille *UTGANG*-bildet viste bare standardutgangen og sto svart. Forhåndsvisningen viser nå alle utganger; er det flere, deles den i like deler, standardutgangen først. Ikke prøvd på en ekte Mac; si fra hvis den fortsatt er tom.
+
 ## 0.27.3 – 2026-12-10
 
 ### Rettet

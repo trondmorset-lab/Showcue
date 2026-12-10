@@ -15,6 +15,11 @@ The full history of earlier versions is in the Norwegian changelog.
 ### Fixed
 - **Fade in on image cues** (Mac): the fade in was ignored and the picture appeared at once. Layers that were just added to the output did not animate. The fade is now an explicit animation, in both the output window and the preview, and also for video, PDF and fades started by a fade cue.
 
+## 0.27.4 – 2026-12-10
+
+### Fixed
+- **Empty output preview when the output is on another screen** (Mac): a cue set to a specific screen (for example an extended display) that is not the default screen is shown on its own output, but the small *OUTPUT* picture only showed the default output and stayed black. The preview now shows every output; with more than one, it is split into equal parts, the default output first. Not verified on a real Mac; please report if it is still empty.
+
 ## 0.27.3 – 2026-12-10
 
 ### Fixed
