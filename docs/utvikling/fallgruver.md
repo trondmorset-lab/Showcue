@@ -113,3 +113,8 @@ Funksjonene i 0.21–0.27 ble slått sammen tekstlig, og feilene satt i skjøten
 ## Forhåndsvisning av utgang (Mac, 0.27.3)
 - Forhåndsvisningen (`PreviewView`) viser samme lag som utgangsvinduet, men som lag under en vanlig lagdelt `NSView` (ikke «layer-hosting» med det delte rotlaget som visningens eget lag). Lag som legges til før visningen er tegnet bruker `OutputCompositor.previewSize`, ellers får de størrelse null og er usynlige. Ikke bekreftet på ekte maskin: årsaken til en tom forhåndsvisning er ikke funnet med sikkerhet.
 - **Touch Bar og emoji-knappen:** kræsj i `NSCharacterPickerTouchBarItem showPopover:` (HIToolbox, null-peker) på macOS 27.2.1, MacBook Pro med Touch Bar, meldt ved trykk på Esc. Feilen er i systemet. `TouchBarGuard` slår av `allowsCharacterPickerTouchBarItem` i tekstfelt-editoren. Ikke bekreftet at det hjelper.
+
+## Sammenslåing av parallelle grener
+- Parallelle funksjonsgrener rører de samme delte stedene (`GO`, `FireNextAfter`, `PreflightCheck.Run`, `CodingKeys`, `AppModel`-didSet, innstillinger). En tekstlig sammenslåing som beholder begge sider gir duplikater som kompilerer feil eller, verre, kompilerer med feil oppførsel. Slå dem sammen semantisk til én versjon og les resultatet; ikke stol på at konfliktløseren «bare tok begge».
+- Rekkefølgen på parametere i en felles signatur (`Run(cues, settings, env, scenes, rehearsalMode)`) må velges én gang; oppdater alle kallesteder og tester.
+- Sjekk etter sammenslåing: `grep` etter `<<<<<<<`, doble `case`-linjer i `CodingKeys`, doble metoder med samme navn, og at `python3 tools/i18n.py` gir 0 feil. Bare CI kompilerer, så vent på grønn Windows og Mac før merge.
