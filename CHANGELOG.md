@@ -6,6 +6,12 @@ All user-visible changes, newest first. The version number is in the file `VERSI
 Each version gets its own release on GitHub (`v0.5.0` etc.) with the Windows and Mac programs.
 The full history of earlier versions is in the Norwegian changelog.
 
+## 0.27.3 – 2026-12-10
+
+### Fixed
+- **Empty output preview** (Mac): the small *OUTPUT* picture in the main window could stay black while the output window itself was correct. The preview is now a regular layer-backed view that always sizes its layers to the view, also for layers added before the view was first drawn, and follows the screen's pixel scale. Not verified on a real Mac; please report if the preview is still empty.
+- **Crash from the Touch Bar** (Mac): on a MacBook with a Touch Bar, macOS 27 could crash inside the system when the emoji and symbols button in the Touch Bar was touched (reported when pressing Esc on the Touch Bar). ShowCue now turns that button off in text fields. Not verified; it is a fault inside macOS, so this is a precaution.
+
 ## 0.27.2 – 2026-11-26
 
 ### Fixed

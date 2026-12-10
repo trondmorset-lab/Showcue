@@ -107,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         if let icon = AppIcon.image { NSApp.applicationIconImage = icon }
         NSApp.activate(ignoringOtherApps: true)
+        TouchBarGuard.install()
         model.startup()
         launched = true
         if let dir = Screenshots.directory { Screenshots.run(model, dir: dir); return }

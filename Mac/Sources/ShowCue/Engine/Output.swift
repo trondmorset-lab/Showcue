@@ -50,6 +50,12 @@ final class LayerPair: VisualLayers {
 /// Utgangen for video, bilde og PDF: et vindu på valgt skjerm (eller et vanlig vindu) + forhåndsvisning.
 final class OutputCompositor: NSObject, ObservableObject, NSWindowDelegate {
     let previewRoot = CALayer()
+    /// Størrelsen forhåndsvisningen i hovedvinduet har (meldes av visningen). Brukes til lag som legges til før visningen er tegnet.
+    var previewSize = CGSize(width: 300, height: 169)
+    private var previewBounds: CGRect {
+        let b = previewRoot.bounds
+        return b.width > 1 && b.height > 1 ? b : CGRect(origin: .zero, size: previewSize)
+    }
     private let outputRoot = CALayer()
     private var window: NSWindow?
     private var screenIndex = -1
@@ -159,7 +165,7 @@ final class OutputCompositor: NSObject, ObservableObject, NSWindowDelegate {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (l, root) in [(o, outputRoot), (p, previewRoot)] {
-            l.frame = root.bounds
+            l.frame = root === previewRoot ? previewBounds : root.bounds
             l.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
             l.opacity = 0
             root.addSublayer(l)
@@ -190,7 +196,7 @@ final class OutputCompositor: NSObject, ObservableObject, NSWindowDelegate {
         let preview = CALayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        preview.frame = previewRoot.bounds
+        preview.frame = previewBounds
         preview.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         preview.contentsGravity = .resizeAspect
         preview.opacity = 0
