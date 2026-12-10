@@ -36,7 +36,7 @@ struct BottomPanels: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 SectionHeader(L("UTGANG"))
-                PreviewView(output: model.output)
+                PreviewView(engine: model.engine)
                     .frame(width: 300, height: 169)
                     .clipShape(RoundedRectangle(cornerRadius: 3))
                     .onTapGesture(count: 2) { model.output.toggle() }
@@ -158,51 +158,67 @@ struct HotButton: View {
     }
 }
 
-/// Viser forhåndsvisningslaget fra utgangen.
+/// Viser forhåndsvisningen fra alle utganger. Har bare standardutgangen innhold, fyller den hele ruta; ellers deles ruta
+/// i like felt, ett per utgang (standard først), slik at cuer som er satt til en annen skjerm også vises.
 struct PreviewView: NSViewRepresentable {
-    let output: OutputCompositor
+    let engine: CueEngine
 
     func makeNSView(context: Context) -> NSView {
-        let v = PreviewHostView(output: output)
-        v.attachRoot()
+        let v = PreviewHostView(engine: engine)
+        v.attachRoots()
         return v
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        (nsView as? PreviewHostView)?.attachRoot()
+        (nsView as? PreviewHostView)?.attachRoots()
     }
 
-    /// Vanlig lagdelt visning som har forhåndsvisningens rotlag som underlag. Rotlaget holdes på visningens størrelse,
-    /// og alle lag under det følger med, også de som ble lagt til før visningen var tegnet.
+    /// Vanlig lagdelt visning som har forhåndsvisningenes rotlag som underlag. Rotlagene holdes på feltenes størrelse,
+    /// og alle lag under dem følger med, også de som ble lagt til før visningen var tegnet.
     final class PreviewHostView: NSView {
-        private let output: OutputCompositor
+        private let engine: CueEngine
+        private var outputs: [OutputCompositor] = []
+        private var timer: Timer?
 
-        init(output: OutputCompositor) {
-            self.output = output
+        init(engine: CueEngine) {
+            self.engine = engine
             super.init(frame: NSRect(x: 0, y: 0, width: 300, height: 169))
             wantsLayer = true
             layer?.masksToBounds = true
+            layer?.backgroundColor = NSColor.black.cgColor
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) er ikke i bruk") }
 
-        /// Henger rotlaget under visningens eget lag (flytter det hit hvis det hang et annet sted).
-        func attachRoot() {
-            let root = output.previewRoot
-            if root.superlayer !== layer {
-                root.removeFromSuperlayer()
-                layer?.addSublayer(root)
+        deinit { timer?.invalidate() }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            timer?.invalidate()
+            timer = nil
+            if window != nil {
+                // Nye utganger dukker opp når en cue bruker en ny skjerm for første gang.
+                let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.attachRoots() }
+                RunLoop.main.add(t, forMode: .common)
+                timer = t
             }
             syncLayers()
         }
 
-        override func layout() {
-            super.layout()
-            syncLayers()
+        /// Henger rotlagene under visningens eget lag (flytter dem hit hvis de hang et annet sted).
+        func attachRoots() {
+            let all = engine.allOutputs
+            let changed = all.count != outputs.count || zip(all, outputs).contains { $0 !== $1 }
+            outputs = all
+            for o in all where o.previewRoot.superlayer !== layer {
+                o.previewRoot.removeFromSuperlayer()
+                layer?.addSublayer(o.previewRoot)
+            }
+            if changed || bounds.width > 1 { syncLayers() }
         }
 
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
+        override func layout() {
+            super.layout()
             syncLayers()
         }
 
@@ -212,15 +228,21 @@ struct PreviewView: NSViewRepresentable {
         }
 
         private func syncLayers() {
-            guard bounds.width > 1, bounds.height > 1 else { return }
-            let root = output.previewRoot
+            guard bounds.width > 1, bounds.height > 1, !outputs.isEmpty else { return }
             let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            let n = CGFloat(outputs.count)
+            let w = bounds.width / n
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            output.previewSize = bounds.size
-            root.frame = bounds
-            root.contentsScale = scale
-            root.sublayers?.forEach { $0.frame = bounds; $0.contentsScale = scale }
+            for (i, o) in outputs.enumerated() {
+                let frame = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: bounds.height)
+                if o.previewSize != frame.size { o.previewSize = frame.size }
+                if o.previewRoot.frame != frame {
+                    o.previewRoot.frame = frame
+                    o.previewRoot.contentsScale = scale
+                    o.previewRoot.sublayers?.forEach { $0.frame = o.previewRoot.bounds; $0.contentsScale = scale }
+                }
+            }
             CATransaction.commit()
         }
     }

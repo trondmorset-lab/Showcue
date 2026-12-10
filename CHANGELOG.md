@@ -6,6 +6,11 @@ All user-visible changes, newest first. The version number is in the file `VERSI
 Each version gets its own release on GitHub (`v0.5.0` etc.) with the Windows and Mac programs.
 The full history of earlier versions is in the Norwegian changelog.
 
+## 0.27.4 – 2026-12-10
+
+### Fixed
+- **Empty output preview when the output is on another screen** (Mac): a cue set to a specific screen (for example an extended display) that is not the default screen is shown on its own output, but the small *OUTPUT* picture only showed the default output and stayed black. The preview now shows every output; with more than one, it is split into equal parts, the default output first. Not verified on a real Mac; please report if it is still empty.
+
 ## 0.27.3 – 2026-12-10
 
 ### Fixed
