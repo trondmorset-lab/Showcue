@@ -112,4 +112,4 @@ Funksjonene i 0.21–0.27 ble slått sammen tekstlig, og feilene satt i skjøten
 
 ## Forhåndsvisning av utgang (Mac, 0.27.3)
 - Forhåndsvisningen (`PreviewView`) viser samme lag som utgangsvinduet, men som lag under en vanlig lagdelt `NSView` (ikke «layer-hosting» med det delte rotlaget som visningens eget lag). Lag som legges til før visningen er tegnet bruker `OutputCompositor.previewSize`, ellers får de størrelse null og er usynlige. Ikke bekreftet på ekte maskin: årsaken til en tom forhåndsvisning er ikke funnet med sikkerhet.
-
+- **Touch Bar og emoji-knappen:** kræsj i `NSCharacterPickerTouchBarItem showPopover:` (HIToolbox, null-peker) på macOS 27.2.1, MacBook Pro med Touch Bar, meldt ved trykk på Esc. Feilen er i systemet. `TouchBarGuard` slår av `allowsCharacterPickerTouchBarItem` i tekstfelt-editoren. Ikke bekreftet at det hjelper.
