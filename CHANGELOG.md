@@ -6,6 +6,15 @@ All user-visible changes, newest first. The version number is in the file `VERSI
 Each version gets its own release on GitHub (`v0.5.0` etc.) with the Windows and Mac programs.
 The full history of earlier versions is in the Norwegian changelog.
 
+## 0.28.0 – 2026-12-10
+
+### New
+- **Drag and drop in the cue list** (Windows and Mac): drag a cue (or all selected cues) to another row to move it there. A line shows where it lands: above the row when you drag upwards, below it when you drag downwards. Cues stay inside their scene, and the list scrolls when you drag near the top or bottom edge (Windows). Dropping files from Finder or Explorer works as before. Undo works.
+- **File names in the list**: a playlist or slideshow now shows the names of its first files in the *Target / file* column (for example `3 tracks: a.wav, b.wav +1`). Audio, video, image and PDF cues showed their file name already.
+
+### Fixed
+- **Fade in on image cues** (Mac): the fade in was ignored and the picture appeared at once. Layers that were just added to the output did not animate. The fade is now an explicit animation, in both the output window and the preview, and also for video, PDF and fades started by a fade cue.
+
 ## 0.27.3 – 2026-12-10
 
 ### Fixed

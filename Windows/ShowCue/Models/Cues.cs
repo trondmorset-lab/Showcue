@@ -161,6 +161,14 @@ public abstract class Cue : ObservableObject
         return true;
     }
 
+    /// <summary>Filnavnene i en liste, for visning i cuelista: de første navnene og «+N» for resten.</summary>
+    public static string FileList(IList<string> files, int show = 2)
+    {
+        var names = files.Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => Path.GetFileName(f.TrimEnd('/', '\\'))).ToList();
+        if (names.Count == 0) return "";
+        return string.Join(", ", names.Take(show)) + (names.Count > show ? $" +{names.Count - show}" : "");
+    }
+
     protected static string FileLabel(string path) =>
         string.IsNullOrWhiteSpace(path) ? Loc.T("(ingen fil)") : Path.GetFileName(path);
 
@@ -507,7 +515,7 @@ public sealed class PlaylistCue : Cue, IRoutedAudio, IFileListCue
 
     public override string TypeName => Loc.T("Spilleliste");
     public override string TypeIcon => "☰";
-    public override string Summary => Loc.F("{0} spor", Files.Count) + (Shuffle ? Loc.T("  tilfeldig") : "") + (Loop ? "  ⟲" : "")
+    public override string Summary => Loc.F("{0} spor", Files.Count) + (Files.Count > 0 ? ": " + FileList(Files) : "") + (Shuffle ? Loc.T("  tilfeldig") : "") + (Loop ? "  ⟲" : "")
         + (Crossfade > 0 ? Loc.F("  krysstoning {0:0.#}s", Crossfade) : "");
 }
 
@@ -550,7 +558,7 @@ public sealed class SlideshowCue : Cue, IRoutedAudio, IFileListCue
 
     public override string TypeName => Loc.T("Lysbildeserie");
     public override string TypeIcon => "▧";
-    public override string Summary => Loc.F("{0} filer", Files.Count)
+    public override string Summary => Loc.F("{0} filer", Files.Count) + (Files.Count > 0 ? ": " + FileList(Files) : "")
         + (AutoAdvance ? Loc.F("  {0:0.#} s per bilde", SlideTime) : Loc.T("  manuell"))
         + (Shuffle ? Loc.T("  tilfeldig") : "") + (Loop ? "  ⟲" : "");
 

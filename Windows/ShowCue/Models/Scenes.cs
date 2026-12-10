@@ -280,6 +280,30 @@ public static class SceneLogic
         return sceneCues[Math.Clamp(idx + delta, 0, sceneCues.Count - 1)];
     }
 
+    /// <summary>Ny rekkefølge når <paramref name="moving"/> dras til <paramref name="target"/> (dra og slipp i lista). Bare cuer i samme
+    /// scene som målet flyttes. De flyttede beholder rekkefølgen seg imellom og havner på plassen til målet: over det hvis de
+    /// kom nedenfra, under det hvis de kom ovenfra. Gir null når ingenting skal endres (målet er selv flyttet, ingenting å flytte,
+    /// eller rekkefølgen blir lik).</summary>
+    public static List<Cue>? Reorder(IList<Cue> cues, IEnumerable<Cue> moving, Cue target)
+    {
+        var set = new HashSet<Cue>(moving.Where(c => InScene(c, target.Scene)), ReferenceEqualityComparer.Instance);
+        int targetIndex = IndexOfRef(cues, target);
+        if (set.Count == 0 || targetIndex < 0 || set.Contains(target)) return null;
+        var moved = cues.Where(set.Contains).ToList();
+        if (moved.Count == 0) return null;
+        int firstMoving = IndexOfRef(cues, moved[0]);
+        var rest = cues.Where(c => !set.Contains(c)).ToList();
+        int t = IndexOfRef(rest, target);
+        rest.InsertRange(firstMoving > targetIndex ? t : t + 1, moved);
+        return rest.SequenceEqual(cues, ReferenceEqualityComparer.Instance) ? null : rest;
+    }
+
+    private static int IndexOfRef(IList<Cue> cues, Cue c)
+    {
+        for (int i = 0; i < cues.Count; i++) if (ReferenceEquals(cues[i], c)) return i;
+        return -1;
+    }
+
     /// <summary>Plassen til nærmeste cue i samme scene i retning av <paramref name="delta"/> (for «flytt opp/ned»), eller −1.</summary>
     public static int NeighbourIndex(IList<Cue> cues, int index, int delta)
     {

@@ -2,6 +2,7 @@
 
 | Versjon | PR | Innhold |
 |---|---|---|
+| 0.28.0 | (åpen) | Dra og slipp i cuelista (`SceneLogic.Reorder`/`reorder`, strek som viser plassen), filnavn for spilleliste og lysbildeserie i lista, fade inn på Mac som eksplisitt animasjon; tester på begge plattformer |
 | 0.27.3 | #41 | Mac: forhåndsvisningen av utgangen er en vanlig lagdelt visning som alltid gir lagene riktig størrelse (rapportert tom forhåndsvisning) |
 | 0.27.2 | #39 | Rettelser fra stresstesten: auto-fortsett-kjeder uten rekursjon (`ChainDrain`), showloggen ruller til ny fil ved 5 MB, riktig rekkefølge på loggfiler, tapte klokke-triggere ved hang meldes, tolerant `Scenes` på Windows, engelsk `tools/stress/README.md`; tester på begge plattformer |
 | 0.27.1 | #38 | Stresstest og gjennomgang av 0.27.0: «gå til scene» virket aldri, løpsk «gå til»-løkke stoppes (`GotoLoopGuard`), forhåndslasting følger scener og øvelsesmodus, nettsiden viser aktiv scene, NaN i live-inngang; nye stresstilfeller og `InteractionTests` på begge plattformer |

@@ -118,3 +118,8 @@ Funksjonene i 0.21–0.27 ble slått sammen tekstlig, og feilene satt i skjøten
 - Parallelle funksjonsgrener rører de samme delte stedene (`GO`, `FireNextAfter`, `PreflightCheck.Run`, `CodingKeys`, `AppModel`-didSet, innstillinger). En tekstlig sammenslåing som beholder begge sider gir duplikater som kompilerer feil eller, verre, kompilerer med feil oppførsel. Slå dem sammen semantisk til én versjon og les resultatet; ikke stol på at konfliktløseren «bare tok begge».
 - Rekkefølgen på parametere i en felles signatur (`Run(cues, settings, env, scenes, rehearsalMode)`) må velges én gang; oppdater alle kallesteder og tester.
 - Sjekk etter sammenslåing: `grep` etter `<<<<<<<`, doble `case`-linjer i `CodingKeys`, doble metoder med samme navn, og at `python3 tools/i18n.py` gir 0 feil. Bare CI kompilerer, så vent på grønn Windows og Mac før merge.
+
+## Fade og dra-og-slipp (0.28.0)
+- **CALayer-fade må være en eksplisitt animasjon.** Et lag som er lagt til i samme runde som opasiteten endres, har ikke vært tegnet, så den implisitte animasjonen hoppes over og bildet kommer rett på. `animateOpacity` setter modellverdien uten animasjon og legger på en `CABasicAnimation` fra det som vises nå.
+- **Dra og slipp:** `Reorder` flytter bare cuer i målets scene og lar cuer i andre scener stå (lista er flettet). WPF: lagre de dratte cuene i `PreviewMouseLeftButtonDown`, før `DataGrid` endrer valget. SwiftUI: filer fra Finder (`.fileURL`) går foran interne drag (`.plainText`), så et gammelt drag ikke tolkes som fildrop.
+

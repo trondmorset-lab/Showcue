@@ -15,6 +15,8 @@ struct CueListView: View {
     @Environment(\.theme) var theme
     @Environment(\.uiScale) var scale
     @State private var dropTargeted = false
+    /// Raden en cue som dras ligger over akkurat nå (for streken som viser hvor den havner).
+    @State private var dragHover: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,10 +28,21 @@ struct CueListView: View {
                         ForEach(Array(model.visibleCues.enumerated()), id: \.element.id) { i, cue in
                             CueRow(cue: cue, index: i, selected: model.selection.contains(cue.id))
                                 .id(cue.id)
-                                .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                                    loadURLs(providers) { model.dropFiles($0, on: cue, index: model.index(of: cue) ?? i) }
-                                    return true
+                                .overlay(alignment: dropLineAtTop(cue) ? .top : .bottom) {
+                                    if dragHover == cue.id, !model.draggingCues.isEmpty {
+                                        Rectangle().fill(theme.playhead).frame(height: 2)
+                                    }
                                 }
+                                .onDrag {
+                                    guard model.isEditable else { return NSItemProvider() }
+                                    model.beginDrag(cue)
+                                    return NSItemProvider(object: "showcue-cue:\(cue.id.uuidString)" as NSString)
+                                }
+                                .onDrop(of: [.fileURL, .plainText], delegate: CueDropDelegate(
+                                    model: model, cue: cue, hover: $dragHover,
+                                    dropFiles: { providers in
+                                        loadURLs(providers) { model.dropFiles($0, on: cue, index: model.index(of: cue) ?? i) }
+                                    }))
                         }
                     }
                 }
@@ -53,6 +66,12 @@ struct CueListView: View {
             }
         }
         .background(theme.panel)
+    }
+
+    /// Streken ligger over raden når de dratte cuene kommer nedenfra (de havner over), ellers under (se `SceneLogic.reorder`).
+    private func dropLineAtTop(_ target: Cue) -> Bool {
+        guard let first = model.draggingCues.compactMap({ model.index(of: $0) }).min(), let t = model.index(of: target) else { return true }
+        return first > t
     }
 
     private var header: some View {
@@ -93,6 +112,37 @@ struct CueListView: View {
             }
         }
         group.notify(queue: .main) { then(urls) }
+    }
+}
+
+/// Slipp på en rad: filer fra Finder legges inn, og cuer som dras fra lista flyttes dit.
+private struct CueDropDelegate: DropDelegate {
+    let model: AppModel
+    let cue: Cue
+    @Binding var hover: UUID?
+    let dropFiles: ([NSItemProvider]) -> Void
+
+    private func isFileDrop(_ info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) }
+    private func isCueDrag(_ info: DropInfo) -> Bool {
+        !isFileDrop(info) && !model.draggingCues.isEmpty && info.hasItemsConforming(to: [.plainText])
+    }
+
+    func validateDrop(info: DropInfo) -> Bool { isFileDrop(info) || (model.isEditable && isCueDrag(info)) }
+    func dropEntered(info: DropInfo) { if isCueDrag(info) { hover = cue.id } }
+    func dropExited(info: DropInfo) { if hover == cue.id { hover = nil } }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: isCueDrag(info) ? .move : .copy) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        hover = nil
+        if isFileDrop(info) {
+            dropFiles(info.itemProviders(for: [.fileURL]))
+            return true
+        }
+        guard isCueDrag(info) else { return false }
+        let moving = model.draggingCues
+        model.draggingCues = []
+        model.reorder(moving, onto: cue)
+        return true
     }
 }
 

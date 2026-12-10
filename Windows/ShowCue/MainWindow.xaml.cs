@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -1124,8 +1125,107 @@ public partial class MainWindow : Window, INotifyPropertyChanged, IShowControl, 
     }
 
     // ---------- Dra og slipp ----------
+    // Cuer som dras i lista (flytting). Filer fra Utforsker legges inn som før.
+    private const string CueDragFormat = "ShowCue.Cues";
+    private Point _dragStart;
+    private List<Cue>? _dragCues;
+    private DropMarkerAdorner? _dropMarker;
+    private DataGridRow? _dropMarkerRow;
+
+    private void CueGrid_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragCues = null;
+        if (!IsEditable) return;
+        if (FindParent<DataGridRow>(e.OriginalSource as DependencyObject) is not { Item: Cue c }) return;
+        _dragStart = e.GetPosition(null);
+        // Tas før DataGrid endrer valget: dras en valgt rad, følger alle valgte med.
+        _dragCues = CueGrid.SelectedItems.Contains(c) ? CueGrid.SelectedItems.Cast<Cue>().ToList() : new List<Cue> { c };
+    }
+
+    private void CueGrid_PreviewMouseUp(object sender, MouseButtonEventArgs e) => _dragCues = null;
+
+    private void CueGrid_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragCues == null || !IsEditable) return;
+        var d = e.GetPosition(null) - _dragStart;
+        if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        var cues = _dragCues;
+        _dragCues = null;
+        try { DragDrop.DoDragDrop(CueGrid, new DataObject(CueDragFormat, cues), DragDropEffects.Move); }
+        finally { ClearDropMarker(); }
+    }
+
+    private void CueGrid_DragLeave(object sender, DragEventArgs e) => ClearDropMarker();
+
+    private void ClearDropMarker()
+    {
+        if (_dropMarker != null && _dropMarkerRow != null) AdornerLayer.GetAdornerLayer(_dropMarkerRow)?.Remove(_dropMarker);
+        _dropMarker = null;
+        _dropMarkerRow = null;
+    }
+
+    private void ShowDropMarker(DataGridRow row, bool top)
+    {
+        if (_dropMarkerRow == row && _dropMarker != null) return;
+        ClearDropMarker();
+        var layer = AdornerLayer.GetAdornerLayer(row);
+        if (layer == null) return;
+        _dropMarker = new DropMarkerAdorner(row, top);
+        _dropMarkerRow = row;
+        layer.Add(_dropMarker);
+    }
+
+    /// <summary>Ruller lista når en cue dras nær over- eller underkanten.</summary>
+    private void AutoScrollWhileDragging(DragEventArgs e)
+    {
+        var sv = FindChild<ScrollViewer>(CueGrid);
+        if (sv == null) return;
+        var y = e.GetPosition(CueGrid).Y;
+        if (y < 28) sv.LineUp();
+        else if (y > CueGrid.ActualHeight - 28) sv.LineDown();
+    }
+
+    private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T t) return t;
+            if (FindChild<T>(child) is { } found) return found;
+        }
+        return null;
+    }
+
+    /// <summary>Flytter cuene til plassen til <paramref name="target"/> (se <see cref="SceneLogic.Reorder"/>).</summary>
+    private void ReorderCues(List<Cue> moving, Cue target)
+    {
+        var order = SceneLogic.Reorder(Cues, moving, target);
+        if (order == null) return;
+        for (int i = 0; i < order.Count; i++)
+            if (!ReferenceEquals(Cues[i], order[i])) Cues.Move(Cues.IndexOf(order[i]), i);
+        var kept = moving.Where(Cues.Contains).ToList();
+        SelectedCue = null;
+        SelectedCue = kept.FirstOrDefault();
+        foreach (var c in kept.Skip(1)) CueGrid.SelectedItems.Add(c);
+        StatusText = Loc.F("Flyttet {0} cue(r).", kept.Count);
+    }
+
     private void CueGrid_DragOver(object sender, DragEventArgs e)
     {
+        if (e.Data.GetDataPresent(CueDragFormat))
+        {
+            AutoScrollWhileDragging(e);
+            var row = FindParent<DataGridRow>(e.OriginalSource as DependencyObject);
+            if (IsEditable && row?.Item is Cue t && e.Data.GetData(CueDragFormat) is List<Cue> moving && SceneLogic.Reorder(Cues, moving, t) != null)
+            {
+                int first = moving.Select(Cues.IndexOf).Where(i => i >= 0).DefaultIfEmpty(int.MaxValue).Min();
+                e.Effects = DragDropEffects.Move;
+                ShowDropMarker(row, top: first > Cues.IndexOf(t));
+            }
+            else { e.Effects = DragDropEffects.None; ClearDropMarker(); }
+            e.Handled = true;
+            return;
+        }
         e.Effects = IsEditable && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
@@ -1133,6 +1233,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged, IShowControl, 
     private void CueGrid_Drop(object sender, DragEventArgs e)
     {
         if (!IsEditable) return;
+        ClearDropMarker();
+        if (e.Data.GetDataPresent(CueDragFormat))
+        {
+            if (FindParent<DataGridRow>(e.OriginalSource as DependencyObject)?.Item is Cue dropTarget && e.Data.GetData(CueDragFormat) is List<Cue> dragged)
+                ReorderCues(dragged, dropTarget);
+            return;
+        }
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         var row = FindParent<DataGridRow>(e.OriginalSource as DependencyObject);
 
