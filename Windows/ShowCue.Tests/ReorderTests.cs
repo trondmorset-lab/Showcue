@@ -46,8 +46,10 @@ public class ReorderTests
     {
         var l = L("A1", "B1", "A2", "B2");
         l[0].Scene = "A"; l[1].Scene = "B"; l[2].Scene = "A"; l[3].Scene = "B";
-        // Scenene ligger flettet i lista: bare A-cuene flyttes, B-cuene blir stående.
-        Assert.Equal("A2,B1,A1,B2", Order(SceneLogic.Reorder(l, new[] { Get(l, "A2") }, Get(l, "A1"))));
+        // Scenene ligger flettet i lista: bare A-cuene flyttes (A2 kommer over A1), B-cuene blir stående.
+        Assert.Equal("A2,A1,B1,B2", Order(SceneLogic.Reorder(l, new[] { Get(l, "A2") }, Get(l, "A1"))));
+        // A1 dras ned til A2: B1 står fortsatt mellom dem i lista, og A1 havner under A2.
+        Assert.Equal("B1,A2,A1,B2", Order(SceneLogic.Reorder(l, new[] { Get(l, "A1") }, Get(l, "A2"))));
         // En cue fra en annen scene flyttes ikke.
         Assert.Null(SceneLogic.Reorder(l, new[] { Get(l, "B1") }, Get(l, "A2")));
     }

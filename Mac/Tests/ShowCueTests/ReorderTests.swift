@@ -36,8 +36,10 @@ final class ReorderTests: XCTestCase {
     func testOnlyCuesInTheTargetsSceneMove() {
         let l = list(["A1", "B1", "A2", "B2"])
         l[0].scene = "A"; l[1].scene = "B"; l[2].scene = "A"; l[3].scene = "B"
-        // Scenene ligger flettet i lista: bare A-cuene flyttes, B-cuene blir stående.
-        XCTAssertEqual(order(SceneLogic.reorder(l, moving: [get(l, "A2")], target: get(l, "A1"))), "A2,B1,A1,B2")
+        // Scenene ligger flettet i lista: bare A-cuene flyttes (A2 kommer over A1), B-cuene blir stående.
+        XCTAssertEqual(order(SceneLogic.reorder(l, moving: [get(l, "A2")], target: get(l, "A1"))), "A2,A1,B1,B2")
+        // A1 dras ned til A2: B1 står fortsatt mellom dem i lista, og A1 havner under A2.
+        XCTAssertEqual(order(SceneLogic.reorder(l, moving: [get(l, "A1")], target: get(l, "A2"))), "B1,A2,A1,B2")
         // En cue fra en annen scene flyttes ikke.
         XCTAssertNil(SceneLogic.reorder(l, moving: [get(l, "B1")], target: get(l, "A2")))
     }
