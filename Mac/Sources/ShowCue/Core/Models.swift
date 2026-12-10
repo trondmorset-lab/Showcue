@@ -378,6 +378,12 @@ final class Cue: ObservableObject, Identifiable, Codable {
         if let dot = n.lastIndex(of: "."), dot > n.startIndex { return String(n[..<dot]) }
         return n
     }
+    /// Filnavnene i en liste, for visning i cuelista: de første navnene og «+N» for resten.
+    static func fileList(_ files: [String], show: Int = 2) -> String {
+        let names = files.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.map { lastPathComponent($0) }
+        guard !names.isEmpty else { return "" }
+        return names.prefix(show).joined(separator: ", ") + (names.count > show ? " +\(names.count - show)" : "")
+    }
     private var fileLabel: String { filePath.isEmpty ? L("(ingen fil)") : fileName }
 
     /// Fungerer både for Mac-stier og Windows-stier (fra show laget på Windows).
@@ -444,10 +450,10 @@ final class Cue: ObservableObject, Identifiable, Codable {
             return (target.isEmpty ? L("Alle cuer") : "→ " + target)
                 + (release ? L("  slipp loop") : fadeTime > 0 ? L("  fade {0}s", Cue.fmt(fadeTime)) : "")
         case .slideshow:
-            return L("{0} filer", files.count) + (autoAdvance ? L("  {0} s per bilde", Cue.fmt(slideTime)) : L("  manuell"))
+            return L("{0} filer", files.count) + (files.isEmpty ? "" : ": " + Cue.fileList(files)) + (autoAdvance ? L("  {0} s per bilde", Cue.fmt(slideTime)) : L("  manuell"))
                 + (shuffle ? L("  tilfeldig") : "") + (loop ? "  ⟲" : "")
         case .playlist:
-            return L("{0} spor", files.count) + (shuffle ? L("  tilfeldig") : "") + (loop ? "  ⟲" : "")
+            return L("{0} spor", files.count) + (files.isEmpty ? "" : ": " + Cue.fileList(files)) + (shuffle ? L("  tilfeldig") : "") + (loop ? "  ⟲" : "")
                 + (crossfade > 0 ? L("  krysstoning {0}s", Cue.fmt(crossfade)) : "")
         case .goto:
             return (gotoText.isEmpty ? L("(mål mangler)") : "→ " + gotoText) + (fire ? "  + GO" : "")

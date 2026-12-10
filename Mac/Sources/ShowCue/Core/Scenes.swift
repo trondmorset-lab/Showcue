@@ -240,6 +240,21 @@ enum SceneLogic {
         return sceneCues[max(0, min(sceneCues.count - 1, idx + delta))]
     }
 
+    /// Ny rekkefølge når `moving` dras til `target` (dra og slipp i lista). Bare cuer i samme scene som målet flyttes. De flyttede
+    /// beholder rekkefølgen seg imellom og havner på plassen til målet: over det hvis de kom nedenfra, under det hvis de kom ovenfra.
+    /// Gir nil når ingenting skal endres (målet er selv flyttet, ingenting å flytte, eller rekkefølgen blir lik).
+    static func reorder(_ cues: [Cue], moving: [Cue], target: Cue) -> [Cue]? {
+        let set = Set(moving.filter { inScene($0, target.scene) }.map { ObjectIdentifier($0) })
+        guard !set.isEmpty, !set.contains(ObjectIdentifier(target)),
+              let targetIndex = cues.firstIndex(where: { $0 === target }),
+              let firstMoving = cues.firstIndex(where: { set.contains(ObjectIdentifier($0)) }) else { return nil }
+        let moved = cues.filter { set.contains(ObjectIdentifier($0)) }
+        var rest = cues.filter { !set.contains(ObjectIdentifier($0)) }
+        guard let t = rest.firstIndex(where: { $0 === target }) else { return nil }
+        rest.insert(contentsOf: moved, at: firstMoving > targetIndex ? t : t + 1)
+        return rest.elementsEqual(cues, by: { $0 === $1 }) ? nil : rest
+    }
+
     /// Plassen til nærmeste cue i samme scene i retning av `delta` (for «flytt opp/ned»), eller −1.
     static func neighbourIndex(_ cues: [Cue], _ index: Int, _ delta: Int) -> Int {
         guard index >= 0, index < cues.count, delta != 0 else { return -1 }

@@ -278,6 +278,7 @@
   "Flytt valgte cuer til scene": "Move selected cues to scene",
   "Flytter GO-markøren, f.eks. for å hoppe tilbake og gjenta en del, eller hoppe over en del. Fyller du bare ut scene, byttes scenen og GO-markøren står der den sist var. Nummeret kan også skrives som Scene:nummer.": "Moves the GO playhead, e.g. to jump back and repeat a section, or skip a section. If you only fill in a scene, the scene is switched and the playhead is where it last was. The number can also be written as Scene:number.",
   "Flytter GO-markøren, f.eks. for å hoppe tilbake og gjenta en scene, eller hoppe over en del.": "Moves the GO playhead, e.g. to jump back and repeat a scene, or skip a section.",
+  "Flyttet {0} cue(r).": "Moved {0} cue(s).",
   "Flyttet {0} cue(r) til scenen «{1}».": "Moved {0} cue(s) to the scene “{1}”.",
   "For mange forsøk. Vent et minutt og prøv igjen.": "Too many attempts. Wait a minute and try again.",
   "For mange grupper inni hverandre": "Too many groups inside each other",

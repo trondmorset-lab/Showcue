@@ -6,6 +6,15 @@ Alle endringer som merkes av brukere, nyeste først. Versjonsnummeret står i fi
 Hver versjon får en egen utgivelse på GitHub (`v0.5.0` osv.) med Windows- og Mac-programmet.
 Utgivelsen «siste» bygges på nytt ved hver endring og viser det nyeste, også det som ikke er gitt ut ennå.
 
+## 0.28.0 – 2026-12-10
+
+### Nytt
+- **Dra og slipp i cuelista** (Windows og Mac): dra en cue (eller alle valgte) til en annen rad for å flytte den dit. En strek viser hvor den havner: over raden når du drar oppover, under raden når du drar nedover. Cuene blir i sin scene, og lista ruller når du drar nær topp- eller bunnkanten (Windows). Å slippe filer fra Finder eller Utforsker virker som før. Angre virker.
+- **Filnavn i lista**: en spilleliste eller lysbildeserie viser nå navnene på de første filene i kolonnen *Mål / fil* (for eksempel `3 spor: a.wav, b.wav +1`). Lyd-, video-, bilde- og PDF-cuer viste filnavnet fra før.
+
+### Rettet
+- **Fade inn på bildecuer** (Mac): fade inn ble ignorert og bildet kom rett på. Lag som nettopp var lagt til på utgangen animerte ikke. Fade er nå en eksplisitt animasjon, både i utgangsvinduet og i forhåndsvisningen, og også for video, PDF og fade-cuer.
+
 ## 0.27.4 – 2026-12-10
 
 ### Rettet

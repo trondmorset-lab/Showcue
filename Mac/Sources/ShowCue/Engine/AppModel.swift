@@ -900,6 +900,22 @@ final class AppModel: ObservableObject, ShowControl {
         updateDirty()
     }
 
+    /// Cuene som dras i lista akkurat nå (settes når draget starter, tømmes ved slipp).
+    var draggingCues: [Cue] = []
+
+    /// Et drag starter på `c`: er den valgt, dras alle valgte cuer, ellers bare den.
+    func beginDrag(_ c: Cue) {
+        draggingCues = selection.contains(c.id) ? selectedCues : [c]
+    }
+
+    /// Flytter cuene som ble dratt til plassen til `target` (se `SceneLogic.reorder`).
+    func reorder(_ moving: [Cue], onto target: Cue) {
+        guard isEditable, let order = SceneLogic.reorder(cues, moving: moving, target: target) else { return }
+        cues = order
+        updateDirty()
+        statusText = L("Flyttet {0} cue(r).", moving.count)
+    }
+
     func renumber() {
         guard isEditable else { return }
         let a = NSAlert()

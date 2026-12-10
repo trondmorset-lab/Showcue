@@ -14,6 +14,25 @@ extension VisualLayers {
     func setOpacity(_ value: Float, duration: Double) { setOpacity(value, duration: duration, curve: .db) }
 }
 
+/// Setter gjennomsiktigheten til et lag, med fade over `duration` sekunder fra det som vises nå (eller fra verdien i modellen hvis
+/// laget ikke er tegnet ennå). Bruker en eksplisitt animasjon: en implisitt endring av et lag som nettopp er lagt til animeres ikke,
+/// så fade inn gikk rett på.
+func animateOpacity(_ l: CALayer, to value: Float, duration: Double, curve: FadeCurve) {
+    let from = l.presentation()?.opacity ?? l.opacity
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    l.opacity = value
+    CATransaction.commit()
+    l.removeAnimation(forKey: "fade")
+    guard duration > 0, from != value else { return }
+    let a = CABasicAnimation(keyPath: "opacity")
+    a.fromValue = from
+    a.toValue = value
+    a.duration = duration
+    a.timingFunction = CAMediaTimingFunction(name: curve == .sCurve ? .easeInEaseOut : .linear)
+    l.add(a, forKey: "fade")
+}
+
 /// To like lag: ett i utgangsvinduet (projektor) og ett i forhåndsvisningen i hovedvinduet.
 final class LayerPair: VisualLayers {
     let output: CALayer
@@ -25,17 +44,7 @@ final class LayerPair: VisualLayers {
     }
 
     func setOpacity(_ value: Float, duration: Double, curve: FadeCurve) {
-        for l in [output, preview] {
-            CATransaction.begin()
-            if duration <= 0 {
-                CATransaction.setDisableActions(true)
-            } else {
-                CATransaction.setAnimationDuration(duration)
-                CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: curve == .sCurve ? .easeInEaseOut : .linear))
-            }
-            l.opacity = value
-            CATransaction.commit()
-        }
+        for l in [output, preview] { animateOpacity(l, to: value, duration: duration, curve: curve) }
     }
 
     func remove() {
@@ -250,10 +259,7 @@ final class WebLayers: NSObject, VisualLayers, WKNavigationDelegate {
             ctx.timingFunction = CAMediaTimingFunction(name: curve == .sCurve ? .easeInEaseOut : .linear)
             web.animator().alphaValue = CGFloat(value)
         }
-        CATransaction.begin()
-        if duration <= 0 { CATransaction.setDisableActions(true) } else { CATransaction.setAnimationDuration(duration) }
-        preview.opacity = value
-        CATransaction.commit()
+        animateOpacity(preview, to: value, duration: duration, curve: curve)
     }
 
     func remove() {

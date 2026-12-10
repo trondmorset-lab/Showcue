@@ -789,7 +789,8 @@
                 </DockPanel>
 
                 <DataGrid Grid.Row="1" x:Name="CueGrid" ItemsSource="{Binding VisibleCues}" SelectedItem="{Binding SelectedCue, Mode=TwoWay}"
-                          AllowDrop="{Binding IsEditable}" Drop="CueGrid_Drop" DragOver="CueGrid_DragOver" MouseDoubleClick="CueGrid_DoubleClick">
+                          AllowDrop="{Binding IsEditable}" Drop="CueGrid_Drop" DragOver="CueGrid_DragOver" DragLeave="CueGrid_DragLeave" MouseDoubleClick="CueGrid_DoubleClick"
+                          PreviewMouseLeftButtonDown="CueGrid_PreviewMouseDown" PreviewMouseLeftButtonUp="CueGrid_PreviewMouseUp" PreviewMouseMove="CueGrid_PreviewMouseMove">
                     <DataGrid.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding ListTextScale}" ScaleY="{Binding ListTextScale}" />
                     </DataGrid.LayoutTransform>
