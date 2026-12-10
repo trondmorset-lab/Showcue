@@ -36,7 +36,7 @@ struct BottomPanels: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 SectionHeader(L("UTGANG"))
-                PreviewView(root: model.output.previewRoot)
+                PreviewView(output: model.output)
                     .frame(width: 300, height: 169)
                     .clipShape(RoundedRectangle(cornerRadius: 3))
                     .onTapGesture(count: 2) { model.output.toggle() }
@@ -160,24 +160,67 @@ struct HotButton: View {
 
 /// Viser forhåndsvisningslaget fra utgangen.
 struct PreviewView: NSViewRepresentable {
-    let root: CALayer
+    let output: OutputCompositor
 
     func makeNSView(context: Context) -> NSView {
-        let v = PreviewHostView()
-        v.layer = root
-        v.wantsLayer = true
+        let v = PreviewHostView(output: output)
+        v.attachRoot()
         return v
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        (nsView as? PreviewHostView)?.attachRoot()
+    }
 
+    /// Vanlig lagdelt visning som har forhåndsvisningens rotlag som underlag. Rotlaget holdes på visningens størrelse,
+    /// og alle lag under det følger med, også de som ble lagt til før visningen var tegnet.
     final class PreviewHostView: NSView {
+        private let output: OutputCompositor
+
+        init(output: OutputCompositor) {
+            self.output = output
+            super.init(frame: NSRect(x: 0, y: 0, width: 300, height: 169))
+            wantsLayer = true
+            layer?.masksToBounds = true
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) er ikke i bruk") }
+
+        /// Henger rotlaget under visningens eget lag (flytter det hit hvis det hang et annet sted).
+        func attachRoot() {
+            let root = output.previewRoot
+            if root.superlayer !== layer {
+                root.removeFromSuperlayer()
+                layer?.addSublayer(root)
+            }
+            syncLayers()
+        }
+
         override func layout() {
             super.layout()
+            syncLayers()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            syncLayers()
+        }
+
+        override func viewDidChangeBackingProperties() {
+            super.viewDidChangeBackingProperties()
+            syncLayers()
+        }
+
+        private func syncLayers() {
+            guard bounds.width > 1, bounds.height > 1 else { return }
+            let root = output.previewRoot
+            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            layer?.frame = bounds
-            layer?.sublayers?.forEach { $0.frame = bounds }
+            output.previewSize = bounds.size
+            root.frame = bounds
+            root.contentsScale = scale
+            root.sublayers?.forEach { $0.frame = bounds; $0.contentsScale = scale }
             CATransaction.commit()
         }
     }

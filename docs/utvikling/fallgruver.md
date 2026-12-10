@@ -92,6 +92,28 @@ Ting som har gått galt eller nesten gått galt, og hvordan det unngås.
 ## Klokke og tid
 - `DateTime`-subtraksjon på lokale tidspunkter regner i veggklokketid og ser ikke sommertid: et hopp fra 01:59:59 til 03:00:00 gir «ett sekund». `ClockTriggers.Crossed` sammenligner derfor også faktisk tid (UTC), og Mac sammenligner tidssonens forskyvning før og etter.
 
+## Samspill mellom funksjoner (0.27.1)
+Funksjonene i 0.21–0.27 ble slått sammen tekstlig, og feilene satt i skjøtene. Sjekk alltid disse når en ny funksjon rører GO, mål eller cuelista:
+- **Mål som «Scene:» er ikke et cuenummer:** `FindByNumber("Akt 2:")` gir null. Hovedvinduet slo opp «gå til»-målet med `FindCue` før `ResolveGoto`, så «gå til scene» ga alltid «fant ikke cue». Bruk `SceneLogic.ResolveGoto` alene.
+- **«Gå til» som starter «gå til» uten pause går i evig løkke:** hver kjøring legges i dispatcherkøen (`BeginInvoke` / `DispatchQueue.main.async`) og hopper over dobbel-GO-sperren. På Windows har `Normal`-prioritet foran tegning og inndata, så vinduet fryser. `GotoLoopGuard` stopper kjeden etter 25 hopp tett etter hverandre.
+- **To steder som velger «neste cue» må bruke samme regler:** forhåndslastingens planlegger (`PreloadPlanner`) fulgte listen på tvers av scener og hoppet ikke over merkede cuer, mens GO og motoren (`SceneLogic.NextEnabledAfter`, `Rehearsal`) gjør begge deler. Tåler planen feil, er det bare bortkastet arbeid, men hold dem like (testen `PreloadChainNeverLeavesTheScene` og stresstesten «Scenes x rehearsal»).
+- **Nettsiden viser én scene:** samme cuenummer kan finnes i flere scener, og siden finner cuer på nummer. Bygg cuelista og posisjonen for aktiv scene.
+- **Drivere kan levere NaN:** `LiveRing.Write` slipper bare gjennom endelige samples. Et NaN i mikseren når utgangen.
+- **Kontroller som kjører hvert tick (16 ms):** tolk ikke tekst for alle cuer hver gang (klokke-triggere sjekker først om feltet er tomt).
+- **Windows og `ExclusiveAddressUse`:** tjeneren lukker først (`Connection: close`), så porten har forbindelser i TIME_WAIT. Stresstesten «Web server sockets» starter tjeneren på nytt på samme port rett etter at klienter har vært koblet til; feiler den, må omstart prøve igjen.
+- **Ikke rettet, men kjent (se agentloggen):** ASIO-enhet som mistes (ingen `DriverResetRequest`; må prøves på ekte utstyr), felles PIN-sperre på nettsiden og ingen grense for antall kommandoer etter riktig PIN. Høstens overgang til vintertid (02:xx) utløser en klokketrigger to ganger (veggklokka passerer klokkeslettet to ganger, og hvert intervall er gyldig), og vårens overgang utløser den ikke (hoppet regnes som klokkestilling).
+
+## Rettet i 0.27.2
+- **Auto-fortsett-kjeder:** `FireNextAfter` legger neste cue i `ChainDrain` og den ytterste kallen kjører køen i en løkke. Ikke kall `Fire` rekursivt fra `StartActive`; stakken til WPF-tråden er 1 MB.
+- **Showloggen ruller til ny fil** ved 5 MB (`OpenFile(continued: true)`). Skriv aldri en «full»-flagg som stopper skrivingen for resten av kjøringen.
+- **Loggfilnavn sorteres med `SortKey`** (tid, så løpenummer som tall), ikke som tekst: `(10)` er nyere enn `(2)`, og `(2)` nyere enn navnet uten nummer.
+- **Klokketrigger og hang:** `ClockTriggers.Missed` melder (status + logg) en trigger som ble passert i en hang på 2–30 s uten klokkehopp. Cuen startes fortsatt ikke. Klokkestilling, sommertid og dvale gir ingen melding.
+- **`Scenes` med feil type** åpner showet på Windows (`TolerantStringListConverter`), som på Mac. Andre felt med samme risiko bør få samme omformer.
+
+## Forhåndsvisning av utgang (Mac, 0.27.3)
+- Forhåndsvisningen (`PreviewView`) viser samme lag som utgangsvinduet, men som lag under en vanlig lagdelt `NSView` (ikke «layer-hosting» med det delte rotlaget som visningens eget lag). Lag som legges til før visningen er tegnet bruker `OutputCompositor.previewSize`, ellers får de størrelse null og er usynlige. Ikke bekreftet på ekte maskin: årsaken til en tom forhåndsvisning er ikke funnet med sikkerhet.
+- **Touch Bar og emoji-knappen:** kræsj i `NSCharacterPickerTouchBarItem showPopover:` (HIToolbox, null-peker) på macOS 27.2.1, MacBook Pro med Touch Bar, meldt ved trykk på Esc. Feilen er i systemet. `TouchBarGuard` slår av `allowsCharacterPickerTouchBarItem` i tekstfelt-editoren. Ikke bekreftet at det hjelper.
+
 ## Sammenslåing av parallelle grener
 - Parallelle funksjonsgrener rører de samme delte stedene (`GO`, `FireNextAfter`, `PreflightCheck.Run`, `CodingKeys`, `AppModel`-didSet, innstillinger). En tekstlig sammenslåing som beholder begge sider gir duplikater som kompilerer feil eller, verre, kompilerer med feil oppførsel. Slå dem sammen semantisk til én versjon og les resultatet; ikke stol på at konfliktløseren «bare tok begge».
 - Rekkefølgen på parametere i en felles signatur (`Run(cues, settings, env, scenes, rehearsalMode)`) må velges én gang; oppdater alle kallesteder og tester.
